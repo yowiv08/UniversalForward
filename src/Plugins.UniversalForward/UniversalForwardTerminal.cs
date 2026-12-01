@@ -68,6 +68,8 @@ public sealed partial class UniversalForwardTerminal(IPluginHost host)
     }
     public void Configure(IPluginBuilder builder)
     {
+        builder.ScheduledTask(new ScheduledTaskRegistration("channel-schedules", "* * * * *",
+            RunChannelSchedulesAsync, "检查渠道定时切换（UTC+8），恢复后补齐最近状态"));
         builder.Job(new PluginJobRegistration("connection-test", ForwardApiPlatform,
             RunConnectionTestsAsync, TimeSpan.FromHours(1), "串行测试渠道模型连接"));
         builder.AccountPolicy(policy => policy
@@ -90,7 +92,7 @@ public sealed partial class UniversalForwardTerminal(IPluginHost host)
         Dispose();
         return ValueTask.CompletedTask;
     }
-    public void Dispose() { DisposeRequestLogs(); _testResults.Dispose(); _keyHealth.Clear(); _keyHealthGates.Clear(); _keySelector.Clear(); _clientSessions.Dispose(); _snapshotRefreshGate.Dispose(); _settingsGate.Dispose(); }
+    public void Dispose() { DisposeRequestLogs(); _testResults.Dispose(); _keyHealth.Clear(); _keyHealthGates.Clear(); _keySelector.Clear(); _clientSessions.Dispose(); _snapshotRefreshGate.Dispose(); _settingsGate.Dispose(); _schedulesGate.Dispose(); }
 
     private readonly ChannelKeySelector _keySelector = new();
     private readonly ClientSessionResolver _clientSessions = new();

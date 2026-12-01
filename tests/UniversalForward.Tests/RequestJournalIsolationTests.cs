@@ -30,6 +30,31 @@ public sealed class RequestJournalIsolationTests
         finally { context.Unload(); }
     }
 
+    [TestMethod]
+    public void PublishedPluginLoadsItsOwnCronDependency()
+    {
+        var directory = Environment.GetEnvironmentVariable("UNIVERSALFORWARD_TEST_PACKAGE");
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            Assert.Inconclusive("需要 UNIVERSALFORWARD_TEST_PACKAGE 指向已构建的插件目录");
+            return;
+        }
+        var entry = Path.Combine(Path.GetFullPath(directory), "Plugins.UniversalForward.dll");
+        var context = new IsolatedContext(entry);
+        try
+        {
+            var assembly = context.LoadFromAssemblyPath(entry);
+            var type = assembly.GetType("Plugins.UniversalForward.ChannelScheduleEngine", true)!;
+            var preview = type.GetMethod("Preview", BindingFlags.NonPublic | BindingFlags.Static)!;
+            var times = (DateTimeOffset[])preview.Invoke(null, ["0 8 * * *", DateTimeOffset.UtcNow])!;
+            Assert.HasCount(5, times);
+            var cronAssembly = context.Assemblies.Single(item => item.GetName().Name == "Cronos");
+            Assert.AreEqual(Path.Combine(Path.GetFullPath(directory), "Cronos.dll"), cronAssembly.Location);
+            Assert.IsTrue(File.Exists(Path.Combine(directory, "Contracts", "CRONOS-LICENSE.txt")));
+        }
+        finally { context.Unload(); }
+    }
+
     private sealed class IsolatedContext(string entry) : AssemblyLoadContext(isCollectible: true)
     {
         private readonly AssemblyDependencyResolver _resolver = new(entry);

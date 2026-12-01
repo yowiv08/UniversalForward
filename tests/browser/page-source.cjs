@@ -5,6 +5,7 @@ const modules = [
   ['/*__CORE__*/', 'core.js'],
   ['/*__HEADERS_MAPPING__*/', 'headers-mapping.js'],
   ['/*__SETTINGS__*/', 'settings.js'],
+  ['/*__SCHEDULES__*/', 'schedules.js'],
   ['/*__REASONING__*/', 'reasoning.js'],
   ['/*__CONNECTION_TESTS__*/', 'connection-tests.js'],
   ['/*__JOURNAL__*/', 'journal.js']

@@ -184,6 +184,7 @@ public sealed partial class UniversalForwardTerminal
         fields["models"] = JsonSerializer.Serialize(models, JsonOptions);
         fields["modelsConfigured"] = "true";
         fields["settings"] = JsonSerializer.Serialize(settings, JsonOptions);
+        if (existing is not null && settings.Enabled != previous.Enabled) WriteManualChannelSwitch(fields);
         var account = new Account
         {
             Id = existing?.Id ?? Guid.NewGuid().ToString("N"),
@@ -308,20 +309,9 @@ public sealed partial class UniversalForwardTerminal
         if (!TryReadBody<AccountSaveInput>(context.Body, out var input)
             || string.IsNullOrWhiteSpace(input.Id) || input.Enabled is null)
             return context.BadRequest("请指定渠道 ID 和启用状态");
-        var existing = await _host.Accounts.GetAsync(input.Id, context.CancellationToken);
-        if (existing is null) return context.Json(404, new { error = "账号不存在" });
-        if (!TryReadSettings(existing, out _) || existing.Credential is not CustomCredential custom)
-            return context.BadRequest("渠道配置无效");
-        var fields = new Dictionary<string, string?>(custom.Fields, StringComparer.Ordinal);
-        if (JsonNode.Parse(fields["settings"]!) is not JsonObject settings)
-            return context.BadRequest("渠道配置无效");
-        foreach (var name in settings.Select(x => x.Key).Where(x => x.Equals("enabled", StringComparison.OrdinalIgnoreCase)).ToArray())
-            settings.Remove(name);
-        settings["enabled"] = input.Enabled.Value;
-        fields["settings"] = settings.ToJsonString();
-        var saved = await _host.Accounts.CompareExchangeCredentialAsync(existing.Id, existing.CredentialVersion,
-            new CustomCredential(fields), context.CancellationToken);
-        if (saved is null) return context.Json(409, new { error = "渠道配置已变化，请刷新后重试" });
+        var change = await ChangeChannelEnabledAsync(input.Id, input.Enabled.Value, context.CancellationToken);
+        if (change.StatusCode != 200) return context.Json(change.StatusCode, new { error = change.Message });
+        var saved = change.Account!;
         await RebuildAccountModelSnapshotAsync(context.PluginKey, context.CancellationToken);
         _host.Models.Invalidate(ForwardApiPlatform);
         await TryLogAsync("account.enabled", $"渠道“{saved.Label ?? saved.Id}”已{(input.Enabled.Value ? "启用" : "禁用")}",

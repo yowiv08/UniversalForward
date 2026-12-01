@@ -25,6 +25,27 @@ function demoBridge() {
       keys: [{ id: 'key-backup', name: 'g7h8', secret: 'sk-demo-backup-g7h8', enabled: false }] }
   ];
   for (const account of accounts) for (const key of account.keys) key.healthVersion = 0;
+  let scheduleRules = [
+    { id: 'morning', name: '上午使用主力渠道', enabled: true, cron: '0 8 * * *', enableChannelIds: ['primary'], disableChannelIds: ['backup'] },
+    { id: 'noon', name: '午间切换备用渠道', enabled: true, cron: '0 12 * * *', enableChannelIds: ['backup'], disableChannelIds: ['primary'] }
+  ];
+  function schedulePreview(cron) {
+    const match = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5)$/.exec(cron);
+    if (!match || +match[1] > 59 || +match[2] > 23) throw Error('界面演示仅计算每天或工作日的固定时间；正式插件支持完整五段 Cron。');
+    const offset = 8 * 3600000, today = new Date(Date.now() + offset), next = [];
+    today.setUTCHours(+match[2], +match[1], 0, 0);
+    for (let day = 0; next.length < 5; day++) {
+      const local = new Date(today.getTime() + day * 86400000), utc = local.getTime() - offset;
+      if (utc > Date.now() && (match[3] === '*' || local.getUTCDay() >= 1 && local.getUTCDay() <= 5)) next.push(new Date(utc).toISOString());
+    }
+    return next;
+  }
+  for (const rule of scheduleRules) rule.lastRun = {
+    scheduledAtUtc: new Date(Date.parse(schedulePreview(rule.cron)[0]) - 86400000).toISOString(),
+    status: 'completed', message: '所有渠道动作已完成。',
+    actions: [ ...rule.enableChannelIds.map(channelId => ({ channelId, enabled: true, message: '渠道已启用。' })),
+      ...rule.disableChannelIds.map(channelId => ({ channelId, enabled: false, message: '渠道已禁用。' })) ]
+  };
   let settings = { enabled: true, maxRecords: 1000, capacityBytes: 67108864, bodyLimitBytes: 4194304 };
   let appearance = { mode: 'host' }, execution = { defaultHostAttempts: 1,
     execution: { setupTimeoutSeconds: 300, totalSetupTimeoutSeconds: 180, responseTimeoutSeconds: 600 } };
@@ -51,6 +72,23 @@ function demoBridge() {
     await new Promise(resolve => setTimeout(resolve, 90));
     const [endpoint, queryString] = route.split('?');
     const query = new URLSearchParams(queryString);
+    if (endpoint === 'schedules') return {
+      timeZone: 'UTC+8', serverTimeUtc: new Date().toISOString(), checkedAtUtc: new Date().toISOString(),
+      channels: accounts.map(account => ({ id: account.id, label: account.label, enabled: account.enabled })),
+      rules: structuredClone(scheduleRules).map(rule => ({ ...rule,
+        nextRunAtUtc: rule.enabled ? schedulePreview(rule.cron)[0] : null,
+        missingChannelIds: [...rule.enableChannelIds, ...rule.disableChannelIds].filter(id => !accounts.some(account => account.id === id)) }))
+    };
+    if (endpoint === 'schedules/preview') return { timeZone: 'UTC+8', nextRuns: schedulePreview(body.cron) };
+    if (endpoint === 'schedules/save') {
+      schedulePreview(body.cron);
+      const rule = { ...structuredClone(body), id: body.id || 'schedule-' + Date.now() };
+      const index = scheduleRules.findIndex(item => item.id === rule.id);
+      if (index < 0) scheduleRules.push(rule); else scheduleRules[index] = rule;
+      return { rule: structuredClone(rule) };
+    }
+    if (endpoint === 'schedules/enabled') { scheduleRules.find(rule => rule.id === body.id).enabled = body.enabled; return {}; }
+    if (endpoint === 'schedules/delete') { scheduleRules = scheduleRules.filter(rule => rule.id !== body.id); return { deleted: true }; }
     if (endpoint === 'appearance/settings') {
       if (method === 'POST') appearance = structuredClone(body);
       return structuredClone(appearance);

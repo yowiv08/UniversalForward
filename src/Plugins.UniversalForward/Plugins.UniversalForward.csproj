@@ -1,16 +1,17 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Plugins.UniversalForward</RootNamespace>
-    <Version>4.5.4</Version>
+    <Version>4.5.5</Version>
     <AssemblyName>Plugins.UniversalForward</AssemblyName>
-    <Description>Responses、Chat Completions 和 Anthropic Messages 上游转发插件，支持渠道认证、多 Key 管理、思考映射、系统提示词、请求头、代理、重试、连接测试和请求日志。</Description>
+    <Description>Responses、Chat Completions 和 Anthropic Messages 上游转发插件，支持渠道认证、定时、多 Key 管理、思考映射、系统提示词、请求头、代理、重试、连接测试和请求日志。</Description>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Cronos" Version="0.13.0" />
     <PackageReference Include="Router.Contracts" Version="2.0.0" Condition="'$(RouterContractsProject)' == ''" />
     <!-- 联调公开宿主源码时显式传入路径；独立发行默认使用 NuGet 契约包。 -->
     <ProjectReference Include="$(RouterContractsProject)" Condition="'$(RouterContractsProject)' != ''" />
     <EmbeddedResource Include="Web\*" />
     <EmbeddedResource Include="Contracts\*" />
-    <Content Include="Contracts\CODEX-LICENSE.txt;Contracts\CODEX-NOTICE.md" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Contracts\CODEX-LICENSE.txt;Contracts\CODEX-NOTICE.md;Contracts\CRONOS-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

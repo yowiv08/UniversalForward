@@ -15,6 +15,7 @@
         <nav class="primary-navigation" aria-label="插件导航">
           <button id="showChannels" class="nav-item" type="button" aria-current="page"><span data-icon="channels"></span>渠道<span id="navChannelCount" class="nav-count">0</span></button>
           <button id="openJournal" class="nav-item" type="button"><span data-icon="journal"></span>请求日志</button>
+          <button id="openSchedules" class="nav-item" type="button"><span data-icon="clock"></span>定时</button>
         </nav>
       </div>
       <div class="workspace-actions">
@@ -83,8 +84,33 @@
     </div>
     <footer class="actions journal-pagination" aria-label="日志分页"><label for="journalPageSize">每页<select id="journalPageSize"><option value="10">10 条</option><option value="25">25 条</option><option value="50">50 条</option><option value="100">100 条</option></select></label><button id="journalPrevious" type="button" class="secondary" disabled>上一页</button><span id="journalPage" role="status"></span><button id="journalNext" type="button" class="secondary" disabled>下一页</button></footer>
   </section>
+    <section id="schedulesWorkspace" class="page-workspace schedules-workspace" aria-labelledby="schedulesTitle" hidden>
+      <header class="journal-heading schedules-heading"><div class="journal-title-group"><h1 id="schedulesTitle">定时</h1><span id="scheduleCount" class="count">0</span><span class="schedule-timezone">UTC+8</span></div><div class="actions"><button id="scheduleReload" type="button" class="secondary"><span data-icon="refresh"></span>刷新</button><button id="scheduleAdd" type="button" class="primary"><span data-icon="plus"></span>添加规则</button></div></header>
+      <div id="scheduleStatus" class="feedback" role="status" hidden></div>
+      <section class="schedule-section" aria-label="定时规则">
+        <div class="schedule-toolbar"><div class="filters"><div class="search-input"><span data-icon="search"></span><input id="scheduleFilter" type="search" aria-label="搜索定时规则" placeholder="搜索规则、渠道或 Cron…"></div><select id="scheduleStateFilter" aria-label="定时规则状态"><option value="all">全部状态</option><option value="enabled">已启用</option><option value="paused">已暂停</option></select></div><span id="scheduleResult" class="muted" role="status">正在读取规则…</span></div>
+        <div class="schedule-columns" aria-hidden="true"><span>规则 / Cron</span><span>下次执行 · UTC+8</span><span>渠道动作</span><span>最近执行</span><span class="column-actions">操作</span></div>
+        <div id="scheduleList" class="schedule-list" aria-label="规则列表" aria-busy="false"></div>
+        <footer class="schedule-list-footer"><span><span class="status-dot" aria-hidden="true"></span>每分钟检查 · 关闭网页后仍执行</span><span id="scheduleCheckStatus" role="status"></span></footer>
+      </section>
+      <details class="schedule-explanation"><summary><span data-icon="info"></span>执行说明<span data-icon="chevron-down"></span></summary><p>时间统一按 UTC+8。手动开关保持到下个相关定时点；恢复运行后只补齐错过的最新状态。同组先启用再禁用，正在执行的请求不受影响。</p></details>
+    </section>
     </main>
   </div>
+  <dialog id="scheduleEditor" class="schedule-editor" aria-labelledby="scheduleEditorTitle">
+    <header class="dialog-heading"><div class="dialog-title-group"><span class="dialog-icon" data-icon="clock"></span><div><h2 id="scheduleEditorTitle">添加定时规则</h2><p class="dialog-description">UTC+8 · 保存后从下一次执行开始生效</p></div></div><button id="scheduleEditorClose" type="button" class="icon-button" aria-label="关闭定时规则编辑"><span data-icon="x"></span></button></header>
+    <form id="scheduleForm" class="schedule-form" novalidate>
+      <div class="schedule-form-body">
+        <div class="field-row schedule-basics"><div class="field"><label for="scheduleName">规则名称</label><input id="scheduleName" maxlength="120" required placeholder="例如：午间切换备用渠道"></div><div class="field"><label for="scheduleCron">Cron 表达式 <span class="muted">分钟 / 小时 / 日 / 月 / 星期</span></label><div class="schedule-cron-input"><input id="scheduleCron" class="mono" maxlength="256" required spellcheck="false" autocomplete="off" aria-describedby="scheduleCronHelp" placeholder="0 12 * * *"><button id="schedulePreview" type="button" class="secondary">预览</button></div></div></div>
+        <div class="schedule-cron-tools"><div class="schedule-presets" role="group" aria-label="Cron 示例"><span class="muted">快捷填入</span><button type="button" data-schedule-cron="0 8 * * *">每天 08:00</button><button type="button" data-schedule-cron="0 12 * * *">每天 12:00</button><button type="button" data-schedule-cron="0 8 * * 1-5">工作日 08:00</button></div><details class="schedule-cron-help"><summary>Cron 说明</summary><p id="scheduleCronHelp">使用五段 Cron，不含秒和年份。支持列表、范围、间隔及 L / W / #；日期和星期同时填写时需同时满足。</p></details></div>
+        <div id="schedulePreviewStatus" class="feedback" role="status" hidden></div>
+        <details id="schedulePreviewDetails" class="schedule-preview"><summary><span data-icon="clock"></span><span>下次执行</span><strong id="scheduleNextRun" aria-live="polite">—</strong><span class="schedule-preview-more">未来 5 次<span data-icon="chevron-down"></span></span></summary><ol id="scheduleNextRuns"></ol></details>
+        <section class="schedule-channel-panel" aria-labelledby="scheduleChannelTitle"><div class="schedule-channel-toolbar"><div class="schedule-channel-title"><h3 id="scheduleChannelTitle">渠道动作</h3><span class="muted">启用 <strong id="scheduleEnableCount">0</strong> / 禁用 <strong id="scheduleDisableCount">0</strong></span></div><div class="search-input"><span data-icon="search"></span><input id="scheduleChannelSearch" type="search" aria-label="搜索规则渠道" placeholder="搜索渠道…"></div></div><div class="schedule-choices"><table class="schedule-channel-table"><thead><tr><th scope="col">渠道</th><th scope="col">启用</th><th scope="col">禁用</th></tr></thead><tbody id="scheduleChoices"></tbody></table></div></section>
+        <p class="field-hint schedule-selection-hint">至少选择一个渠道；同一渠道只能选择一种动作，未勾选的渠道保持原状。</p>
+      </div>
+      <footer class="schedule-form-footer"><div id="scheduleFormError" class="feedback" role="status" hidden></div><div class="between"><label class="inline-check" title="暂停规则不会修改渠道当前状态"><input id="scheduleEnabled" type="checkbox" checked>启用此规则</label><div class="actions"><button id="scheduleCancel" type="button" class="secondary">取消</button><button id="scheduleSave" type="submit" class="primary">保存规则</button></div></div></footer>
+    </form>
+  </dialog>
   <dialog id="pluginSettingsDialog" class="plugin-settings-dialog" aria-labelledby="pluginSettingsTitle">
     <header class="dialog-heading"><div class="dialog-title-group"><span class="dialog-icon" data-icon="settings"></span><div><h2 id="pluginSettingsTitle">插件设置</h2><p class="dialog-description">同一实例共用，设置持久保存</p></div></div><button id="pluginSettingsClose" type="button" class="icon-button" aria-label="关闭插件设置"><span data-icon="x"></span></button></header>
     <form id="executionForm" class="plugin-settings-content" novalidate>

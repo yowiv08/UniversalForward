@@ -20,7 +20,7 @@ if ((Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvar
 $zip = [IO.Compression.ZipFile]::OpenRead($archivePath)
 try {
     $names = @($zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
-    foreach ($required in @('Plugins.UniversalForward.dll', 'Plugins.UniversalForward.deps.json', 'plugin.json', 'README.md')) {
+    foreach ($required in @('Plugins.UniversalForward.dll', 'Plugins.UniversalForward.deps.json', 'Cronos.dll', 'Contracts/CRONOS-LICENSE.txt', 'plugin.json', 'README.md')) {
         if ("universalforward/$required" -cnotin $names) { throw "包内缺少 $required" }
     }
     $content = foreach ($file in ($zip.Entries | Sort-Object FullName)) {

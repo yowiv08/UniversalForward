@@ -30,13 +30,19 @@
     workspacePage = page;
     $('channelsWorkspace').hidden = page !== 'channels';
     $('journal').hidden = page !== 'journal';
-    for (const [id, active] of [['showChannels', page === 'channels'], ['openJournal', page === 'journal']]) {
+    $('schedulesWorkspace').hidden = page !== 'schedules';
+    for (const [id, active] of [['showChannels', page === 'channels'], ['openJournal', page === 'journal'], ['openSchedules', page === 'schedules']]) {
       if (active) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
     }
-    const content = page === 'journal' ? $('journal').querySelector('.journal-content') : $('channelsWorkspace');
+    const content = page === 'journal' ? $('journal').querySelector('.journal-content')
+      : page === 'schedules' ? $('schedulesWorkspace') : $('channelsWorkspace');
     content.scrollTo({ top: 0, left: 0 });
   }
-  $('showChannels').onclick = () => { closeJournal(); $('statusFilter').value = 'all'; render(); };
+  $('showChannels').onclick = () => {
+    const refresh = workspacePage === 'schedules';
+    closeJournal(); $('statusFilter').value = 'all'; render();
+    if (refresh) load();
+  };
   for (const [id, state] of [['showEnabled', 'enabled'], ['showDisabled', 'disabled']]) $(id).onclick = () => {
     closeJournal(); $('statusFilter').value = state; render();
   };
@@ -858,6 +864,7 @@
   });
   /*__CONNECTION_TESTS__*/
   /*__SETTINGS__*/
+  /*__SCHEDULES__*/
   /*__REASONING__*/
   /*__JOURNAL__*/
   for (const modal of document.querySelectorAll('dialog')) {
@@ -878,6 +885,7 @@
       if (modal.id === 'editor') closeEditor();
       else if (modal.id === 'journalDetail') closeJournalDetail();
       else if (modal.id === 'confirmDialog') resolveConfirm(false);
+      else if (modal.id === 'scheduleEditor') { if (!scheduleBusy) modal.close(); }
       else modal.close();
     });
   }
